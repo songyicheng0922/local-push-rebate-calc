@@ -5,3 +5,5 @@ stats-dashboard.*
 *.md
 supabase/
 部署指南.md
+
+.edgeone/
