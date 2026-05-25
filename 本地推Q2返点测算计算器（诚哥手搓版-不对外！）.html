@@ -284,9 +284,9 @@ input[type=number].flash-clamp{animation:flashClamp .6s ease-in-out 2}
     <div class="fg"><label>客户类型</label><select id="customerType" onchange="onTypeChange();recalc();"><option value="leads">线索类</option><option value="transaction">交易类</option></select></div>
   </div>
   <div class="frow">
-    <div class="fg"><label>本地几类？</label><select id="tier" onchange="recalc();"><option value="1">一类</option><option value="2">二类</option><option value="3">三类</option></select></div>
-    <div class="fg"><label>结算模式</label><select id="mode" onchange="onModeChange();recalc();"><option value="self">自运营</option><option value="volume">走量</option><option value="collect">收量</option></select></div>
-    <div class="fg"><label>Q1存量客户？</label><select id="isExistingQ1" onchange="recalc();"><option value="yes">是（Q1有投放）</option><option value="no">否（新客户）</option></select></div>
+    <div class="fg"><label>本地几类？</label><select id="tier" onchange="clearBelow();recalc();"><option value="1">一类</option><option value="2">二类</option><option value="3">三类</option></select></div>
+    <div class="fg"><label>预估结算标签</label><select id="mode" onchange="clearBelow();onModeChange();recalc();"><option value="self">自运营</option><option value="volume">走量</option><option value="collect">收量</option></select></div>
+    <div class="fg"><label>Q1存量客户？</label><select id="isExistingQ1" onchange="clearBelow();recalc();"><option value="yes">是（Q1有投放）</option><option value="no">否（新客户）</option></select></div>
   </div>
   <div id="collectWarn" class="warn cond" style="background:#fef2f2;border-color:#fecaca">🚫 <strong>收量模式：</strong>所有返点激励均为 0%，无需继续填写下方内容。</div>
 </div>
@@ -648,14 +648,43 @@ function updLabels(){
   document.querySelectorAll('.dl4').forEach(e=>e.innerHTML=L.l4);
 }
 
+/* ═══ 清空下方数据（客户类型/本地几类/预估结算标签/Q1存量 改变时触发） ═══ */
+function clearBelow(){
+  // 消耗数据 STEP2
+  ['q1Total','q2Total','q1LocalPlatform','q2LocalPlatform','q1Local','q2Local'].forEach(function(id){
+    var el=$(id); if(el) el.value='0';
+  });
+  // 投放结构 STEP3
+  ['shortVideoPct','videoToLiveInLivePct','diversityPct','qualityPct','talentPct'].forEach(function(id){
+    var el=$(id); if(el) el.value='0';
+  });
+  // 线索类季度激励
+  ['searchPct','q1DeepRate','q2DeepRate','coverageRate'].forEach(function(id){
+    var el=$(id); if(el) el.value='0';
+  });
+  // 交易类季度激励
+  var el=$(('liveDays')); if(el) el.value='none';
+  // 经营激励 STEP5
+  el=$(('mgmtRate')); if(el) el.value='1.0';
+  recalc();
+}
+
 function onTypeChange(){
+  clearBelow();
   const il=s('customerType')==='leads';
   toggle('leadsQuarterlyCard',il);
   toggle('transactionQuarterlyCard',!il);
-  // 大盘数据对线索和交易都显示，都使用盖帽逻辑
   toggle('adTotalRow',true);
+  // 交易类时隐藏"大盘本地推"行（平台层），仅保留"大盘AD+本地推"行（填入交易数据）
+  const adRow=document.getElementById('adTotalRow');
+  const lpRow=adRow.querySelectorAll('.frow')[1]; // 第二行=大盘本地推
+  if(lpRow) lpRow.style.display=il?'':'none';
+  // 动态更新标签：交易类时"大盘AD+本地推"→"大盘本地推交易"，"我端口本地推"→"我端口本地推交易"
+  const labels1=adRow.querySelectorAll('.frow')[0].querySelectorAll('label span.ctl');
+  labels1.forEach(sp=>{ sp.textContent=il?'线索':'交易'; });
+  const labels2=document.querySelectorAll('#consumptionCard > .frow .fg label span.ctl');
+  labels2.forEach(sp=>{ sp.textContent=il?'线索':'交易'; });
   updLabels();
-  document.querySelectorAll('.ctl').forEach(e=>e.textContent=il?'线索':'交易');
   updQtr();
 }
 
@@ -690,15 +719,21 @@ function clampField(id, max, maxLabel){
   return false;
 }
 function validateConsumption(){
+  const ty=s('customerType'); // 'leads' or 'transaction'
   const q1t=f('q1Total'),q2t=f('q2Total');
-  // Q1: 大盘本地推 ≤ 大盘总, 我端口 ≤ 大盘本地推
-  if(clampField('q1LocalPlatform',q1t,'大盘AD+本地推Q1')){}
-  const q1p=f('q1LocalPlatform');
-  if(clampField('q1Local',q1p,'大盘本地推Q1')){}
-  // Q2: same
-  if(clampField('q2LocalPlatform',q2t,'大盘AD+本地推Q2')){}
-  const q2p=f('q2LocalPlatform');
-  if(clampField('q2Local',q2p,'大盘本地推Q2')){}
+  if(ty==='leads'){
+    // 线索类：大盘本地推 ≤ 大盘AD+本地推，我端口 ≤ 大盘本地推
+    if(clampField('q1LocalPlatform',q1t,'大盘AD+本地推Q1')){}
+    const q1p=f('q1LocalPlatform');
+    if(clampField('q1Local',q1p,'大盘本地推Q1')){}
+    if(clampField('q2LocalPlatform',q2t,'大盘AD+本地推Q2')){}
+    const q2p=f('q2LocalPlatform');
+    if(clampField('q2Local',q2p,'大盘本地推Q2')){}
+  }else{
+    // 交易类：我端口 ≤ 大盘AD+本地推（交易类无AD+产品，大盘AD+本地推=大盘本地推交易）
+    if(clampField('q1Local',q1t,'大盘AD+本地推Q1')){}
+    if(clampField('q2Local',q2t,'大盘AD+本地推Q2')){}
+  }
 }
 
 function recalc(){
