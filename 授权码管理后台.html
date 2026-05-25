@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>授权码管理后台 · 本地推返点计算器</title>
+<style>
+:root{
+  --bg:#f1f5f9; --card:#fff;
+  --pri:#2563eb; --pri-lt:#eff6ff; --pri-dk:#1d4ed8;
+  --grn:#10b981; --grn-lt:#ecfdf5;
+  --amb:#f59e0b; --amb-lt:#fffbeb;
+  --red:#ef4444; --red-lt:#fef2f2;
+  --s100:#f1f5f9; --s200:#e2e8f0; --s300:#cbd5e1; --s400:#94a3b8; --s500:#64748b; --s600:#475569; --s700:#334155; --s800:#1e293b;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  --r:12px; --rs:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--s800);line-height:1.5;min-height:100vh}
+.container{max-width:1200px;margin:0 auto;padding:12px 20px}
+.header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1e40af 100%);color:#fff;padding:12px 20px;border-radius:var(--r);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:16px;font-weight:800}
+.header .badge{font-size:10px;opacity:.75}
+.card{background:var(--card);border-radius:var(--rs);padding:12px 16px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid var(--s200)}
+.card h2{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--s700);display:flex;align-items:center;gap:6px}
+.card h2::before{content:'';display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--pri)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.fg{display:flex;flex-direction:column;min-width:120px}
+.fg label{font-size:10px;font-weight:600;color:var(--s500);margin-bottom:2px}
+.fg input,.fg select{height:32px;border:1.5px solid var(--s200);border-radius:4px;padding:0 8px;font-size:12px;font-family:var(--font);background:var(--s100)}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--pri)}
+.btn{padding:6px 16px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:opacity .2s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:var(--pri);color:#fff}.btn-pri:hover{opacity:.9}
+.btn-grn{background:var(--grn);color:#fff}.btn-grn:hover{opacity:.9}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.9}
+.btn-out{background:var(--card);border:1.5px solid var(--s300);color:var(--s700)}.btn-out:hover{background:var(--s100)}
+.btn-sm{padding:3px 10px;font-size:10px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:var(--s100);padding:6px 8px;text-align:left;font-weight:600;color:var(--s500);font-size:10px;border-bottom:2px solid var(--s200);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--s100);color:var(--s700)}
+td.ar{text-align:right}
+td.mo{color:var(--s400)}
+.badge-sm{display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:600}
+.badge-active{background:var(--grn-lt);color:#065f46}
+.badge-disabled{background:var(--amb-lt);color:#92400e}
+.badge-expired{background:var(--red-lt);color:#991b1b}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px}
+.stat{background:var(--card);border-radius:var(--rs);padding:8px 12px;text-align:center;border:1px solid var(--s200)}
+.stat .n{font-size:22px;font-weight:800;color:var(--pri)}
+.stat .l{font-size:9px;color:var(--s500);margin-top:1px}
+.toast{position:fixed;top:20px;right:20px;background:#1e293b;color:#fff;padding:8px 20px;border-radius:8px;font-size:12px;z-index:999;opacity:0;transform:translateY(-10px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{background:#065f46}
+.toast.err{background:#991b1b}
+
+/* Admin login */
+#adminLogin{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+#adminLogin .card{max-width:380px;width:100%}
+#adminContent{display:none}
+
+.copy-btn{cursor:pointer;font-size:10px;color:var(--pri);margin-left:4px;user-select:none}
+.copy-btn:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<!-- Admin master password gate -->
+<div id="adminLogin">
+  <div class="card">
+    <h2>管理员验证</h2>
+    <div class="fg" style="margin-bottom:8px">
+      <label>管理员密码</label>
+      <input type="password" id="adminPwd" placeholder="输入管理员密码" onkeydown="if(event.key==='Enter')adminLogin()">
+    </div>
+    <button class="btn btn-pri" onclick="adminLogin()" style="width:100%">进入管理后台</button>
+    <p style="font-size:10px;color:var(--s400);text-align:center;margin-top:10px">此页面仅限本地使用，切勿部署到公网</p>
+  </div>
+</div>
+
+<div id="adminContent">
+<div class="container">
+
+<div class="header">
+  <div><h1>授权码管理后台</h1><div class="badge">本地推返点计算器 · 授权码管理系统</div></div>
+  <button class="btn btn-out btn-sm" onclick="location.reload()">退出</button>
+</div>
+
+<div id="stats"></div>
+
+<div class="card">
+  <h2>生成授权码</h2>
+  <div class="row" style="align-items:flex-end">
+    <div class="fg"><label>用户名</label><input type="text" id="newName" placeholder="如：张三"></div>
+    <div class="fg"><label>公司（选填）</label><input type="text" id="newCompany" placeholder="如：XX广告公司"></div>
+    <div class="fg" style="max-width:90px"><label>有效期（天）</label><input type="number" id="newExpiry" value="365" min="1" placeholder="365"></div>
+    <div class="fg" style="max-width:90px"><label>次数上限</label><input type="number" id="newMaxUses" placeholder="不限" min="1"></div>
+    <div class="fg"><label>备注</label><input type="text" id="newNotes" placeholder="选填"></div>
+    <button class="btn btn-pri" onclick="addKey()">生成并添加</button>
+  </div>
+  <div style="margin-top:8px;font-size:10px;color:var(--s400)">
+    也可在此粘贴已有授权码：<input type="text" id="customKey" placeholder="自定义授权码" style="width:200px;height:26px;border:1px solid var(--s200);border-radius:4px;padding:0 6px;font-size:11px;margin:0 4px;font-family:monospace">
+  </div>
+</div>
+
+<div class="card">
+  <h2>授权码列表 <span style="font-weight:400;font-size:10px;color:var(--s400)">（共 <span id="totalCount">0</span> 条）</span></h2>
+  <div class="row" style="margin-bottom:10px">
+    <div class="fg"><label>筛选状态</label><select id="filterStatus" onchange="loadKeys()"><option value="">全部</option><option value="active">活跃</option><option value="disabled">已停用</option><option value="expired">已过期</option></select></div>
+    <div class="fg"><label>搜索</label><input type="text" id="filterSearch" placeholder="用户名/公司/授权码" oninput="loadKeys()"></div>
+    <button class="btn btn-out btn-sm" onclick="loadKeys()" style="align-self:flex-end">刷新</button>
+  </div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr>
+      <th>授权码</th><th>用户名</th><th>公司</th><th>状态</th><th>设备</th><th>使用次数</th><th>上限</th><th>到期时间</th><th>最后使用</th><th>备注</th><th>操作</th>
+    </tr></thead>
+    <tbody id="keyTableBody"><tr><td colspan="11" style="text-align:center;color:var(--s400)">加载中...</td></tr></tbody>
+  </table>
+  </div>
+</div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════ CONFIG ═══════ */
+// ⚠️ 以下信息请替换为你自己的 Supabase 配置
+const SUPABASE_URL = 'https://pfsikcuoynrfkfneyyqt.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmc2lrY3VveW5yZmtmbmV5eXF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1OTA4NjMsImV4cCI6MjA5NTE2Njg2M30.6FQNY4C6ql4H4qWQOpIChz03BXwQJ9fXNf1HM7L3Eg8';
+const SUPABASE_SR_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmc2lrY3VveW5yZmtmbmV5eXF0Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTU5MDg2MywiZXhwIjoyMDk1MTY2ODYzfQ.1OPO9eEU3tXOWYr43fYxU7SWni58gAxHwov24XNZHW0';
+const ADMIN_PASSWORD = 'Ccb150132!2026';
+
+/* ═══════ ADMIN LOGIN ═══════ */
+function adminLogin(){
+  const pwd = document.getElementById('adminPwd').value;
+  if(pwd === ADMIN_PASSWORD){
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminContent').style.display = 'block';
+    sessionStorage.setItem('admin_authed', '1');
+    loadKeys();
+  } else {
+    showToast('密码错误', 'err');
+  }
+}
+
+// Auto login if already authed
+if(sessionStorage.getItem('admin_authed') === '1'){
+  document.getElementById('adminLogin').style.display = 'none';
+  document.getElementById('adminContent').style.display = 'block';
+  loadKeys();
+}
+
+/* ═══════ TOAST ═══════ */
+let toastTimer;
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast '+(type||'');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2500);
+}
+
+/* ═══════ KEY GENERATION ═══════ */
+function genKey(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i = 0; i < 4; i++){
+    if(i > 0) s += '-';
+    for(let j = 0; j < 4; j++) s += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return s;
+}
+
+/* ═══════ CRUD OPERATIONS ═══════ */
+function api(path, method, body){
+  return fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    method: method,
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_SR_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': method === 'GET' ? 'count=exact' : 'return=representation'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+
+function addKey(){
+  const name = document.getElementById('newName').value.trim();
+  if(!name){ showToast('请输入用户名', 'err'); return; }
+
+  const customKey = document.getElementById('customKey').value.trim();
+  const key = customKey || genKey();
+  const expiryDays = parseInt(document.getElementById('newExpiry').value) || 365;
+  const maxUses = document.getElementById('newMaxUses').value ? parseInt(document.getElementById('newMaxUses').value) : null;
+
+  const body = {
+    key: key,
+    user_name: name,
+    company: document.getElementById('newCompany').value.trim(),
+    expires_at: new Date(Date.now() + expiryDays * 86400000).toISOString(),
+    max_uses: maxUses,
+    notes: document.getElementById('newNotes').value.trim()
+  };
+
+  api('license_keys', 'POST', body)
+    .then(function(r){ return r.ok ? r.json() : r.json().then(function(e){ throw e; }); })
+    .then(function(data){
+      showToast('授权码已生成: ' + key, 'ok');
+      document.getElementById('newName').value = '';
+      document.getElementById('newCompany').value = '';
+      document.getElementById('newNotes').value = '';
+      document.getElementById('customKey').value = '';
+      loadKeys();
+    })
+    .catch(function(e){
+      const msg = (e && e.message) ? e.message : '未知错误';
+      showToast('生成失败: ' + msg, 'err');
+    });
+}
+
+function loadKeys(){
+  const status = document.getElementById('filterStatus').value;
+  const search = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+  let url = 'license_keys?select=*&order=created_at.desc&limit=200';
+  if(status) url += '&status=eq.' + status;
+
+  api(url, 'GET')
+    .then(function(r){ return r.json(); })
+    .then(function(keys){
+      // Client-side search filter
+      let filtered = keys;
+      if(search){
+        filtered = keys.filter(function(k){
+          return (k.key && k.key.toLowerCase().includes(search)) ||
+                 (k.user_name && k.user_name.toLowerCase().includes(search)) ||
+                 (k.company && k.company.toLowerCase().includes(search));
+        });
+      }
+
+      renderTable(filtered);
+      updateStats(keys);
+    })
+    .catch(function(e){
+      document.getElementById('keyTableBody').innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--red)">加载失败，请检查 Supabase 配置</td></tr>';
+    });
+}
+
+function updateStats(keys){
+  const active = keys.filter(function(k){ return k.status === 'active'; }).length;
+  const disabled = keys.filter(function(k){ return k.status === 'disabled'; }).length;
+  const expired = keys.filter(function(k){ return k.status === 'expired'; }).length;
+  const totalUses = keys.reduce(function(s, k){ return s + (k.use_count || 0); }, 0);
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><div class="n">'+active+'</div><div class="l">活跃授权码</div></div>' +
+    '<div class="stat"><div class="n">'+disabled+'</div><div class="l">已停用</div></div>' +
+    '<div class="stat"><div class="n">'+expired+'</div><div class="l">已过期</div></div>' +
+    '<div class="stat"><div class="n">'+totalUses+'</div><div class="l">累计验证次数</div></div>' +
+    '<div class="stat"><div class="n">'+keys.length+'</div><div class="l">授权码总数</div></div>';
+}
+
+function renderTable(keys){
+  const tbody = document.getElementById('keyTableBody');
+  document.getElementById('totalCount').textContent = keys.length;
+
+  if(keys.length === 0){
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--s400)">暂无数据</td></tr>';
+    return;
+  }
+
+  let html = '';
+  for(const k of keys){
+    let statusBadge = '';
+    if(k.status === 'active') statusBadge = '<span class="badge-sm badge-active">活跃</span>';
+    else if(k.status === 'disabled') statusBadge = '<span class="badge-sm badge-disabled">已停用</span>';
+    else statusBadge = '<span class="badge-sm badge-expired">已过期</span>';
+
+    const expires = k.expires_at ? new Date(k.expires_at).toLocaleDateString('zh-CN') : '永久';
+    const lastUsed = k.last_used_at ? new Date(k.last_used_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+    const uses = (k.use_count || 0) + (k.max_uses ? ' / ' + k.max_uses : '');
+
+    const canDisable = k.status === 'active';
+    const canEnable = k.status === 'disabled';
+
+    // 设备绑定状态
+    let deviceCell = '';
+    if(k.device_fingerprint){
+      const boundAt = k.device_bound_at ? new Date(k.device_bound_at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+      deviceCell = '<span style="color:var(--green);font-size:11px" title="已绑定 · ' + boundAt + '">🔒 已绑定</span>';
+    } else {
+      deviceCell = '<span style="color:var(--s400);font-size:11px">—</span>';
+    }
+
+    html += '<tr>' +
+      '<td style="font-family:monospace;font-size:11px">' + (k.key || '') + ' <span class="copy-btn" onclick="copyKey(\'' + (k.key || '') + '\')">复制</span></td>' +
+      '<td><strong>' + (k.user_name || '') + '</strong></td>' +
+      '<td class="mo">' + (k.company || '—') + '</td>' +
+      '<td>' + statusBadge + '</td>' +
+      '<td>' + deviceCell + '</td>' +
+      '<td class="ar">' + uses + '</td>' +
+      '<td class="ar mo">' + (k.max_uses || '不限') + '</td>' +
+      '<td class="mo">' + expires + '</td>' +
+      '<td class="mo">' + lastUsed + '</td>' +
+      '<td class="mo" style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (k.notes || '—') + '</td>' +
+      '<td>' +
+        (canDisable ? '<button class="btn btn-out btn-sm" onclick="toggleKey(\'' + k.id + '\',\'disabled\')">停用</button> ' : '') +
+        (canEnable ? '<button class="btn btn-out btn-sm" onclick="toggleKey(\'' + k.id + '\',\'active\')">启用</button> ' : '') +
+        (k.device_fingerprint ? '<button class="btn btn-out btn-sm" onclick="unbindDevice(\'' + k.id + '\',\'' + (k.user_name || '') + '\')" title="解除设备绑定">解绑</button> ' : '') +
+        '<button class="btn btn-red btn-sm" onclick="deleteKey(\'' + k.id + '\',\'' + (k.user_name || '') + '\')">删除</button>' +
+      '</td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function toggleKey(id, newStatus){
+  api('license_keys?id=eq.' + id, 'PATCH', { status: newStatus })
+    .then(function(r){ return r.ok ? r.json() : r.json().then(function(e){ throw e; }); })
+    .then(function(){
+      showToast(newStatus === 'active' ? '已启用' : '已停用', 'ok');
+      loadKeys();
+    })
+    .catch(function(){ showToast('操作失败', 'err'); });
+}
+
+function deleteKey(id, name){
+  if(!confirm('确定要删除「' + name + '」的授权码吗？此操作不可撤销！')) return;
+  api('license_keys?id=eq.' + id, 'DELETE')
+    .then(function(r){
+      if(r.ok){ showToast('已删除', 'ok'); loadKeys(); }
+      else { showToast('删除失败', 'err'); }
+    })
+    .catch(function(){ showToast('删除失败', 'err'); });
+}
+
+function unbindDevice(id, name){
+  if(!confirm('确定要解除「' + name + '」的设备绑定吗？解除后该授权码可在其他设备使用。')) return;
+  api('license_keys?id=eq.' + id, 'PATCH', { device_fingerprint: null, device_bound_at: null })
+    .then(function(r){
+      if(r.ok){ showToast('已解绑设备', 'ok'); loadKeys(); }
+      else { showToast('解绑失败', 'err'); }
+    })
+    .catch(function(){ showToast('解绑失败', 'err'); });
+}
+
+function copyKey(key){
+  navigator.clipboard.writeText(key).then(function(){
+    showToast('已复制: ' + key, 'ok');
+  }).catch(function(){
+    // Fallback for non-HTTPS
+    const ta = document.createElement('textarea');
+    ta.value = key; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('已复制', 'ok');
+  });
+}
+</script>
+</body>
+</html>

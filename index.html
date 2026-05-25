@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本地推Q2返点计算器（诚哥手搓版）</title>
+<style>
+/* ═══════ DESIGN SYSTEM ═══════ */
+:root{
+  --bg:#f1f5f9; --card:#fff;
+  --pri:#2563eb; --pri-lt:#eff6ff; --pri-dk:#1d4ed8;
+  --grn:#10b981; --grn-lt:#ecfdf5; --grn-dk:#059669;
+  --amb:#f59e0b; --amb-lt:#fffbeb; --amb-dk:#b45309;
+  --red:#ef4444; --red-lt:#fef2f2;
+  --s50:#f8fafc; --s100:#f1f5f9; --s200:#e2e8f0; --s300:#cbd5e1;
+  --s400:#94a3b8; --s500:#64748b; --s600:#475569; --s700:#334155; --s800:#1e293b; --s900:#0f172a;
+  --r:12px; --rs:8px;
+  --sh:0 1px 3px rgba(0,0,0,.06);
+  --sh-md:0 4px 8px rgba(0,0,0,.06),0 2px 4px rgba(0,0,0,.04);
+  --sh-lg:0 10px 25px rgba(0,0,0,.1),0 4px 10px rgba(0,0,0,.05);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--s800);line-height:1.4;min-height:100vh;-webkit-font-smoothing:antialiased}
+.container{max-width:1480px;margin:0 auto;padding:4px 10px}
+
+/* ═══════ HEADER ═══════ */
+.header{
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1e40af 100%);
+  color:#fff;padding:6px 14px;border-radius:var(--r);margin-bottom:4px;
+  position:relative;overflow:hidden;
+}
+.header::after{
+  content:'';position:absolute;top:-40%;right:-5%;
+  width:280px;height:280px;background:radial-gradient(circle,rgba(255,255,255,.05) 0%,transparent 70%);border-radius:50%;
+}
+.header h1{font-size:18px;font-weight:800;letter-spacing:-.3px;position:relative;z-index:1}
+.header .sub{font-size:10px;opacity:.65;margin-top:1px;position:relative;z-index:1}
+.header .badge{
+  display:inline-flex;align-items:center;gap:4px;margin-top:3px;
+  background:rgba(255,255,255,.1);backdrop-filter:blur(4px);
+  padding:1px 8px;border-radius:20px;font-size:10px;font-weight:500;position:relative;z-index:1;
+}
+
+/* ═══════ TWO COLUMNS ═══════ */
+.main-grid{display:grid;grid-template-columns:1fr 340px;gap:5px;align-items:start}
+@media(max-width:1240px){.main-grid{grid-template-columns:1fr}}
+
+/* ═══════ CARD ═══════ */
+.card{
+  background:var(--card);border-radius:var(--rs);padding:4px 8px;
+  margin-bottom:3px;box-shadow:var(--sh);border:1px solid var(--s200);
+  transition:box-shadow .2s;
+}
+.card:hover{box-shadow:var(--sh-md)}
+.card-head{
+  display:flex;align-items:center;gap:5px;
+  margin-bottom:3px;padding-bottom:2px;
+  border-bottom:1.5px solid var(--s100);
+}
+.step{
+  width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  border-radius:4px;font-size:10px;font-weight:800;color:#fff;flex-shrink:0;
+}
+.step-b{background:var(--pri)}
+.step-g{background:var(--grn-dk)}
+.step-a{background:var(--amb-dk)}
+.step-r{background:var(--red)}
+.card-head .t{font-size:12px;font-weight:700;color:var(--s800);line-height:1.2}
+.card-head .tag{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;letter-spacing:.3px}
+.tag-b{background:var(--pri-lt);color:var(--pri)}
+.tag-g{background:var(--grn-lt);color:var(--grn-dk)}
+.tag-a{background:var(--amb-lt);color:var(--amb-dk)}
+
+/* ═══════ FORM ═══════ */
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:3px;margin-bottom:2px}
+.fg{display:flex;flex-direction:column}
+.fg label{font-size:9.5px;font-weight:600;color:var(--s600);margin-bottom:1px}
+.fg label .h{font-weight:400;font-size:8.5px;color:var(--s400);margin-left:1px}
+.fg input,.fg select{
+  height:26px;border:1.5px solid var(--s200);border-radius:4px;padding:0 4px;
+  font-size:11px;color:var(--s800);background:var(--s50);transition:all .2s;font-family:inherit;width:100%;
+}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2px rgba(37,99,235,.08);background:#fff}
+.fg input::placeholder{color:var(--s300)}
+.iu{position:relative}
+.iu input{padding-right:24px}
+.iu .u{
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  font-size:9px;font-weight:700;pointer-events:none;
+  color:#fff;background:#2563eb;border-radius:3px;padding:0 3px;line-height:16px;
+}
+.iu .u.uw{background:#d97706;}
+input[readonly]{background:var(--s100)!important;color:var(--s400);cursor:default;border-style:dashed}
+input[type=number].clamped{border-color:#ef4444!important;background:#fef2f2!important}
+@keyframes flashClamp{0%,100%{border-color:var(--s200)}50%{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.15)}}
+input[type=number].flash-clamp{animation:flashClamp .6s ease-in-out 2}
+
+/* ═══════ SECTIONS ═══════ */
+.sec{
+  font-weight:700;font-size:10.5px;color:var(--s700);
+  margin:1px 0 3px;display:flex;align-items:center;gap:3px;
+}
+.sec::before{content:'';display:inline-block;width:2.5px;height:9px;border-radius:2px;background:var(--pri);flex-shrink:0}
+
+/* ═══════ INFO/WARN/TIP ═══════ */
+.info{background:var(--pri-lt);border:1px solid #bfdbfe;border-radius:4px;padding:3px 6px;font-size:10px;color:#1e40af;margin-bottom:2px;line-height:1.4}
+.info strong{color:#1e3a5f}
+.warn{background:var(--amb-lt);border:1px solid #fde68a;border-radius:4px;padding:3px 6px;font-size:10px;color:#92400e;margin-bottom:2px;line-height:1.4}
+.warn strong{color:#78350f}
+.tip{background:var(--grn-lt);border:1px solid #a7f3d0;border-radius:4px;padding:3px 6px;font-size:10px;color:#065f46;margin-bottom:2px;line-height:1.4}
+
+.hr{border:none;border-top:1px dashed var(--s200);margin:2px 0}
+.cond{display:none}.cond.on{display:block}
+
+/* ═══════ DELIVERY STRUCTURE TREE ═══════ */
+.dtree{max-width:350px;margin:0 auto;padding:1px 0 0}
+.dt-root{text-align:center;margin-bottom:2px}
+.dt-root-box{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:4px 14px;border-radius:6px;text-align:center;display:inline-block;box-shadow:0 2px 5px rgba(15,23,42,.2)}
+.dt-root-box .dt-lbl{font-size:9.5px;opacity:.75;margin-bottom:1px;letter-spacing:.5px}
+.dt-root-box .dt-val{font-size:14px;font-weight:800}
+.dt-cv{text-align:center;color:var(--s300);font-size:9px;line-height:.8;margin-bottom:-2px;user-select:none}
+.dt-row{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.dt-box{border-radius:4px;padding:3px 5px;text-align:center;transition:all .3s}
+.dt-box .dt-lbl{font-size:9.5px;font-weight:600;margin-bottom:1px}
+.dt-box .dt-val{font-size:11px;font-weight:800}
+.dt-box .dt-pct{font-size:9px;opacity:.75;margin-top:0}
+.dt-sv{background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:1.5px solid #c7d2fe;color:#3730a3}
+.dt-sv .dt-lbl{color:#4338ca}
+.dt-lr{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1.5px solid #fed7aa;color:#9a3412}
+.dt-lr .dt-lbl{color:#c2410c}
+.dt-svl{background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:1.5px solid #ddd6fe;color:#5b21b6}
+.dt-svl .dt-lbl{color:#6d28d9}
+.dt-ld{background:linear-gradient(135deg,#fdf2f8,#fce7f3);border:1.5px solid #fbcfe8;color:#9d174d}
+.dt-ld .dt-lbl{color:#be185d}
+.dt-l2-info{grid-column:2;margin-top:0;border-left:2px dashed var(--s300);padding-left:5px}
+.dt-l2-info .dt-l2-hdr{font-size:9px;color:var(--s500);font-weight:600;margin-bottom:1px;line-height:1}
+.dt-l2-info .dt-l2-row{display:flex;gap:2px}
+.dt-l2-info .dt-box{padding:2px 4px}
+.dt-l2-info .dt-box .dt-lbl{font-size:9px}
+.dt-l2-info .dt-box .dt-val{font-size:10px}
+.dt-l2-info .dt-box .dt-pct{font-size:8.5px}
+.dt-hint{display:flex;justify-content:center;gap:5px;margin-top:2px;font-size:9px;color:var(--s500);flex-wrap:wrap}
+.dt-hint span{display:flex;align-items:center;gap:2px;background:var(--s50);padding:1px 4px;border-radius:3px;border:1px solid var(--s200)}
+.dt-hint .dot{width:5px;height:5px;border-radius:2px;flex-shrink:0}
+.dt-hint .dot.ma{background:#4338ca}
+.dt-hint .dot.lv{background:#be185d}
+
+/* ═══════ RESULT PANEL ═══════ */
+.rp{
+  position:sticky;top:8px;
+  background:var(--card);border-radius:var(--r);
+  box-shadow:var(--sh-lg);border:1px solid var(--s200);overflow:hidden;
+}
+.rhead{background:linear-gradient(135deg,var(--pri) 0%,var(--pri-dk) 100%);color:#fff;padding:5px 10px}
+.rhead h3{font-size:12px;font-weight:700}
+.rhead .rsub{font-size:9.5px;opacity:.75;margin-top:1px}
+.rsum{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px 8px}
+.rsi{background:var(--s50);border-radius:4px;padding:4px;text-align:center}
+.rsi.full{grid-column:1/-1;background:linear-gradient(135deg,#eff6ff,#f0f7ff);border:1.5px solid #bfdbfe}
+.rsi .lbl{font-size:9px;color:var(--s400);margin-bottom:1px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.rsi .val{font-size:14px;font-weight:800;color:var(--s800)}
+.rsi.full .val{font-size:15px;color:var(--pri)}
+.rsi .val.zero{color:var(--s300)}
+
+/* ═══════ BREAKDOWN TABLE ═══════ */
+.brk{padding:0 8px 4px}
+.brk .bt{font-weight:700;font-size:10.5px;color:var(--s800);margin-bottom:2px;display:flex;align-items:center;gap:3px}
+.brk table{width:100%;border-collapse:collapse;font-size:10px}
+.brk th{background:var(--s50);padding:2px 3px;text-align:left;font-weight:600;font-size:9px;color:var(--s500);border-bottom:2px solid var(--s200);text-transform:uppercase;letter-spacing:.3px}
+.brk td{padding:2px 3px;border-bottom:1px solid var(--s100);color:var(--s700)}
+.brk .tr td{font-weight:800;font-size:10px;color:var(--pri);border-top:2px solid var(--pri);padding:3px 3px}
+.brk td.ar{text-align:right}
+.brk td.mo{color:var(--s400)}
+.ft{font-size:8.5px;color:var(--s400);padding:3px 8px;border-top:1px solid var(--s100);text-align:center}
+
+/* ═══════ ANIMATIONS ═══════ */
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.cond.on{animation:fadeIn .25s ease}
+
+@media(max-width:768px){.frow{grid-template-columns:1fr}}
+
+/* ═══════ AUTH GATE ═══════ */
+#authGate{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-card{background:var(--card);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.12);width:100%;max-width:420px;overflow:hidden}
+.auth-header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1e40af 100%);color:#fff;padding:28px 24px 20px;text-align:center}
+.auth-header h2{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.auth-header p{font-size:11px;opacity:.7;margin-top:4px}
+.auth-body{padding:28px 28px 32px}
+.auth-body label{font-size:10px;font-weight:700;color:var(--s600);display:block;margin-bottom:3px}
+.auth-body .inp-wrap{position:relative;margin-bottom:2px}
+.auth-body input[type="text"]{width:100%;height:42px;border:2px solid var(--s200);border-radius:8px;padding:0 44px 0 12px;font-size:14px;font-family:var(--font);letter-spacing:1px;transition:border-color .2s;background:var(--s50)}
+.auth-body input[type="text"]:focus{outline:none;border-color:var(--pri);background:#fff}
+.auth-body input[type="text"].err{border-color:var(--red);background:var(--red-lt)}
+.auth-body .inp-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;opacity:.4}
+.auth-btn{width:100%;height:44px;background:linear-gradient(135deg,var(--pri) 0%,var(--pri-dk) 100%);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;transition:opacity .2s,transform .1s;font-family:var(--font)}
+.auth-btn:hover{opacity:.92}
+.auth-btn:active{transform:scale(.98)}
+.auth-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.auth-msg{font-size:10px;margin-top:8px;text-align:center;min-height:16px;line-height:16px}
+.auth-msg.err{color:var(--red)}
+.auth-msg.ok{color:var(--grn-dk)}
+.auth-spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:authSpin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes authSpin{to{transform:rotate(360deg)}}
+.auth-check{display:flex;align-items:center;gap:6px;margin:10px 0 4px;font-size:10px;color:var(--s500);cursor:pointer;user-select:none}
+.auth-check input[type="checkbox"]{width:14px;height:14px;cursor:pointer;accent-color:var(--pri)}
+.auth-footer{text-align:center;font-size:9px;color:var(--s400);margin-top:16px;line-height:1.5}
+
+/* Logout button */
+.btn-logout{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;z-index:2;transition:background .2s;font-family:var(--font)}
+.btn-logout:hover{background:rgba(255,255,255,.2)}
+</style>
+</head>
+<body>
+
+<!-- ═══════ AUTH GATE ═══════ -->
+<div id="authGate">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h2>本地推返点计算器</h2>
+      <p>输入授权码以验证访问权限</p>
+    </div>
+    <div class="auth-body">
+      <label for="licenseKeyInput">授权码</label>
+      <div class="inp-wrap">
+        <input type="text" id="licenseKeyInput" placeholder="输入您的授权码" maxlength="30" autocomplete="off" onkeydown="if(event.key==='Enter')validateLicense()">
+        <span class="inp-icon">🔑</span>
+      </div>
+      <button class="auth-btn" id="authBtn" onclick="validateLicense()">验证授权</button>
+      <div class="auth-msg" id="authMsg"></div>
+      <label class="auth-check">
+        <input type="checkbox" id="rememberMe" checked>
+        <span>记住此设备（30天内免验证）</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<div id="appContent" style="display:none">
+
+<div class="container">
+
+<!-- ═══════ HEADER ═══════ -->
+<div class="header">
+  <button class="btn-logout" onclick="logout()" title="退出登录">退出</button>
+  <h1>本地推Q2返点计算器（诚哥手搓版）</h1>
+  <div class="sub">基于 2026Q2 综合代理商竞价广告返点政策 &amp; Q2季度激励政策 <span style="opacity:.6">| 授权用户：<span id="headerUserName">—</span></span></div>
+  <div class="badge">📅 2026.4.10 ~ 2026.6.30 &nbsp;|&nbsp; 🏷 非车行业</div>
+</div>
+
+<div class="main-grid">
+
+<!-- ═══════ LEFT: STEP WIZARD ═══════ -->
+<div>
+
+<!-- Quick Start -->
+<div style="background:linear-gradient(135deg,#fef2f2,#fff5f5);border:2px solid #fecaca;border-left:5px solid #ef4444;border-radius:8px;padding:8px 12px;margin-bottom:4px;box-shadow:0 2px 10px rgba(239,68,68,.15)">
+  <div style="font-size:12px;font-weight:800;color:#b91c1c;margin-bottom:5px">🚨 测算前必读</div>
+  <div style="font-size:10px;color:#334155;line-height:1.7">
+    <div style="margin-bottom:2px">月消耗超<span style="color:#ef4444;font-weight:800">20w</span>的客户需<span style="color:#ef4444;font-weight:800">一客一议</span>！</div>
+    <div style="margin-bottom:2px">所有销售对客报价前务必了解如下信息后进入本测算器精准计算！</div>
+    <div style="margin-bottom:2px">⚠️ 记住！<span style="color:#ef4444;font-weight:800">乱放点位，必定血亏</span>！</div>
+    <div style="margin-bottom:6px">信仰<span style="color:#ef4444;font-weight:800">长期主义</span>！追求<span style="color:#ef4444;font-weight:800">业务健康发展</span>！</div>
+    <div style="border-top:2px dashed #cbd5e1;padding-top:5px;color:#64748b;line-height:1.8">
+      <div>① <span style="color:#ef4444;font-weight:800">线索</span>/<span style="color:#ef4444;font-weight:800">交易</span></div>
+      <div>② <span style="color:#ef4444;font-weight:800">自运营</span>/<span style="color:#ef4444;font-weight:800">走量</span>/<span style="color:#ef4444;font-weight:800">收量</span></div>
+      <div>③ 本地几类 + <span style="color:#ef4444;font-weight:800">Q1存量</span></div>
+      <div>④ Q1/Q2消耗（<span style="color:#ef4444;font-weight:800">大盘</span> + <span style="color:#ef4444;font-weight:800">我端口</span>）</div>
+      <div>⑤ 投放结构：<span class="dl1">投放短视频消耗</span> / <span class="dl2">投放直播间消耗</span></div>
+      <div>　　 投放直播间中，<span class="dl3">短引直消耗</span> / <span class="dl4">直投直播间消耗</span></div>
+      <div>⑥ 素材<span style="color:#ef4444;font-weight:800">优质</span>率、<span style="color:#ef4444;font-weight:800">首发</span>率、<span style="color:#ef4444;font-weight:800">达人</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 1 -->
+<div class="card">
+  <div class="card-head">
+    <div class="step step-b">1</div>
+    <div class="t">客户基本情况</div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label>客户名称</label><input type="text" id="customerName" placeholder="输入客户名称" oninput="recalc()"></div>
+    <div class="fg"><label>客户类型</label><select id="customerType" onchange="onTypeChange();recalc();"><option value="leads">线索类</option><option value="transaction">交易类</option></select></div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label>本地几类？</label><select id="tier" onchange="recalc();"><option value="1">一类</option><option value="2">二类</option><option value="3">三类</option></select></div>
+    <div class="fg"><label>结算模式</label><select id="mode" onchange="onModeChange();recalc();"><option value="self">自运营</option><option value="volume">走量</option><option value="collect">收量</option></select></div>
+    <div class="fg"><label>Q1存量客户？</label><select id="isExistingQ1" onchange="recalc();"><option value="yes">是（Q1有投放）</option><option value="no">否（新客户）</option></select></div>
+  </div>
+  <div id="collectWarn" class="warn cond" style="background:#fef2f2;border-color:#fecaca">🚫 <strong>收量模式：</strong>所有返点激励均为 0%，无需继续填写下方内容。</div>
+</div>
+
+<!-- STEP 2 -->
+<div class="card" id="consumptionCard">
+  <div class="card-head">
+    <div class="step step-b">2</div>
+    <div class="t">消耗数据</div>
+  </div>
+
+  <div class="cond on" id="adTotalRow">
+    <div class="sec">📊 该客户在整个抖音大盘的数据预估 <span class="tag tag-a" style="font-size:9px">用于增长<span style="color:#ef4444;font-weight:800">盖帽</span></span></div>
+    <div class="frow">
+      <div class="fg iu"><label>Q1季度 <span style="color:#ef4444;font-weight:800">大盘AD+本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q1Total" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+      <div class="fg iu"><label>Q2季度 <span style="color:#ef4444;font-weight:800">大盘AD+本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q2Total" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+    </div>
+    <div class="frow">
+      <div class="fg iu"><label>Q1季度 <span style="color:#ef4444;font-weight:800">大盘本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q1LocalPlatform" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+      <div class="fg iu"><label>Q2季度 <span style="color:#ef4444;font-weight:800">大盘本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q2LocalPlatform" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+    </div>
+    <div class="warn">🔗 <strong style="color:#ef4444;font-weight:800">盖帽规则：</strong><span style="color:#ef4444;font-weight:800">我端口</span> ≤ <span style="color:#ef4444;font-weight:800">大盘本地推</span> ≤ <strong style="color:#ef4444">大盘AD+本地推</strong>，超上限自动截断。</div>
+    <div class="hr"></div>
+  </div>
+
+  <div class="sec">📍 我端口消耗 <span class="tag tag-g" style="font-size:9px">返点计算基准</span></div>
+  <div class="frow">
+    <div class="fg iu"><label>Q1季度 <span style="color:#ef4444;font-weight:800">我端口本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q1Local" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+    <div class="fg iu"><label>Q2季度 <span style="color:#ef4444;font-weight:800">我端口本地推</span><span class="ctl"></span>消耗</label><input type="number" id="q2Local" placeholder="0" step="0.01" min="0" oninput="validateConsumption();recalc()"><span class="u uw">万元</span></div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="card cond" id="operationCard">
+  <div class="card-head">
+    <div class="step step-g">3</div>
+    <div class="t">素材和投放情况 <span class="tag tag-g">仅自运营</span></div>
+  </div>
+
+  <div class="cond on" id="opDeliverySplit">
+    <div class="sec">投放结构拆分</div>
+
+    <!-- VISUAL TREE -->
+    <div class="dtree">
+      <div class="dt-root">
+        <div class="dt-box dt-root-box">
+          <div class="dt-lbl">该客户本地推消耗结构预估</div>
+          <div class="dt-val" id="dtTotal">0 万</div>
+        </div>
+      </div>
+      <div class="dt-cv">│</div>
+      <div class="dt-row">
+        <div class="dt-box dt-sv" id="dtBoxSV">
+          <div class="dt-lbl"><span style="color:#ef4444;font-weight:800">短视频</span>消耗</div>
+          <div class="dt-val" id="dtSVVal">0 万</div>
+          <div class="dt-pct" id="dtSVPct">0%</div>
+        </div>
+        <div class="dt-box dt-lr" id="dtBoxLR">
+          <div class="dt-lbl"><span style="color:#ef4444;font-weight:800">直播间</span>消耗</div>
+          <div class="dt-val" id="dtLRVal">0 万</div>
+          <div class="dt-pct" id="dtLRPct">0%</div>
+        </div>
+      </div>
+      <div class="dt-row" style="margin-top:2px" id="dtL2Row">
+        <div></div>
+        <div class="dt-l2-info">
+          <div class="dt-l2-hdr">↳ 直播间投放类型</div>
+          <div class="dt-l2-row">
+            <div class="dt-box dt-svl" id="dtBoxSVL">
+              <div class="dt-lbl"><span style="color:#ef4444;font-weight:800">短视频引流</span>直播间消耗</div>
+              <div class="dt-val" id="dtSVLVal">0 万</div>
+              <div class="dt-pct" id="dtSVLPct">0%</div>
+            </div>
+            <div class="dt-box dt-ld" id="dtBoxLD">
+              <div class="dt-lbl"><span style="color:#ef4444;font-weight:800">直投直播间</span>画面</div>
+              <div class="dt-val" id="dtLDVal">0 万</div>
+              <div class="dt-pct" id="dtLDPct">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dt-hint">
+        <span><span class="dot ma"></span> 素材激励范围</span>
+        <span><span class="dot lv"></span> 直播激励范围</span>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-top:2px">投放占比调整</div>
+    <div class="frow" style="margin-bottom:0">
+      <div class="fg iu"><label><span class="dl1">短视频消耗</span></label><input type="number" id="shortVideoPct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+      <div class="fg iu"><label style="opacity:.6"><span class="dl2">直播间消耗</span> <span class="h">自动</span></label><input type="text" id="liveRoomPct" value="100" readonly><span class="u">%</span></div>
+    </div>
+    <div class="frow">
+      <div class="fg iu"><label><span class="dl3">短视频引流直播间消耗</span> <span class="h">占直播间</span></label><input type="number" id="videoToLiveInLivePct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+      <div class="fg iu"><label style="opacity:.6"><span class="dl4">直投直播间画面</span> <span class="h">自动</span></label><input type="text" id="liveDirectInLivePct" value="100" readonly><span class="u">%</span></div>
+    </div>
+
+    <div class="hr"></div>
+  </div>
+
+  <div class="sec">素材指标</div>
+  <div class="frow">
+    <div class="fg iu"><label>素材多样性（<span style="color:#ef4444;font-weight:800">首发</span>）达标占比</label><input type="number" id="diversityPct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+    <div class="fg iu"><label>素材质量（<span style="color:#ef4444;font-weight:800">优质</span>）达标占比</label><input type="number" id="qualityPct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+  </div>
+  <div class="frow">
+    <div class="fg iu"><label><span style="color:#ef4444;font-weight:800">达人</span>素材占短视频消耗比例</label><input type="number" id="talentPct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+  </div>
+</div>
+
+<!-- STEP 4a: Leads -->
+<div class="card cond" id="leadsQuarterlyCard">
+  <div class="card-head">
+    <div class="step step-a">4</div>
+    <div class="t">线索类季度激励</div>
+  </div>
+  <div class="sec">增长激励</div>
+  <div class="warn">仅限<span style="color:#ef4444;font-weight:800">Q1存量</span>老客户。基数 = <strong>min(我端口<span style="color:#ef4444;font-weight:800">增量</span>, 大盘AD+本地推<span style="color:#ef4444;font-weight:800">增量</span>)</strong></div>
+  <div class="hr"></div>
+  <div class="sec"><span style="color:#ef4444;font-weight:800">搜索</span>素材</div>
+  <div class="frow"><div class="fg iu"><label>搜索投放消耗占比</label><input type="number" id="searchPct" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div></div>
+  <div class="info">仅<span style="color:#ef4444;font-weight:800">自运营</span>可享。</div>
+  <div class="hr"></div>
+  <div class="sec">深转<span style="color:#ef4444;font-weight:800">渗透</span></div>
+  <div class="frow">
+    <div class="fg iu"><label>Q1 深转渗透率 <span class="h">深转/本地推线索</span></label><input type="number" id="q1DeepRate" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+    <div class="fg iu"><label>Q2 深转渗透率预估</label><input type="number" id="q2DeepRate" value="0" step="0.1" min="0" max="100" oninput="recalc()"><span class="u">%</span></div>
+  </div>
+  <div class="info">Q1渗透率 &lt; 50%、Q2有增量且渗透率 ≥ 30% <span style="color:#ef4444;font-weight:800">才触发</span>。</div>
+  <div class="hr"></div>
+  <div class="sec">深转<span style="color:#ef4444;font-weight:800">覆盖</span></div>
+  <div class="frow"><div class="fg iu"><label>深转覆盖激励率 <span class="h" style="color:#ef4444;font-weight:700">根据我们端口整体情况而定，请咨询诚哥</span></label><input type="number" id="coverageRate" value="0" step="0.1" min="0" max="3" oninput="recalc()"><span class="u">%</span></div></div>
+</div>
+
+<!-- STEP 4b: Transaction -->
+<div class="card cond" id="transactionQuarterlyCard">
+  <div class="card-head">
+    <div class="step step-a">4b</div>
+    <div class="t">交易类季度激励</div>
+  </div>
+  <div class="sec">增长激励</div>
+  <div class="warn">仅限<span style="color:#ef4444;font-weight:800">Q1存量</span>老客户。基数 = <strong>min(我端口<span style="color:#ef4444;font-weight:800">增量</span>, 大盘AD+本地推<span style="color:#ef4444;font-weight:800">增量</span>)</strong></div>
+  <div class="hr"></div>
+  <div class="sec">直播天数</div>
+  <div class="frow"><div class="fg"><label>有效直播天数档位</label><select id="liveDays" onchange="recalc();"><option value="none">不满足（＜15天）</option><option value="15">≥15天</option><option value="20">≥20天</option></select></div></div>
+  <div class="info">日消耗≥¥1,000计1个有效天，仅对<strong>投直播间总消耗</strong>生效。</div>
+  <div class="hr"></div>
+  <div class="sec">短视频基建</div>
+  <div class="info">基数 = 投短视频成交 + 短引直，根据上方投放结构自动计算。</div>
+</div>
+
+<!-- STEP 5 -->
+<div class="card" id="mgmtCard">
+  <div class="card-head">
+    <div class="step step-b">5</div>
+    <div class="t">经营激励 <span class="tag tag-b">资金占用 + 违规风控</span></div>
+  </div>
+  <div class="frow"><div class="fg iu"><label>经营激励预估计算 <span class="h" style="color:#ef4444;font-weight:700">根据我端口整体情况预估，目前统一默认计算</span></label><input type="number" id="mgmtRate" value="1.0" step="0.1" min="0" max="3" oninput="recalc()"><span class="u">%</span></div></div>
+</div>
+
+</div><!-- /left -->
+
+<!-- ═══════ RIGHT: RESULT PANEL ═══════ -->
+<div class="rp" id="resultPanel">
+  <div class="rhead">
+    <h3>📈 预估结果</h3>
+    <div class="rsub" id="resultCustomerLabel">请填写左侧信息</div>
+  </div>
+  <div style="text-align:center;padding:10px 8px;margin-bottom:6px;background:linear-gradient(135deg,#fef2f2,#fff5f5);border-radius:8px;border:2px solid #fecaca">
+    <div style="font-size:10px;color:#64748b;margin-bottom:2px">预估综合返点率</div>
+    <div id="sumRateBig" style="font-size:42px;font-weight:900;color:#dc2626;line-height:1">0.00%</div>
+    <div id="sumSubNote" style="font-size:9px;color:#94a3b8;margin-top:3px">Q2消耗 ¥0万</div>
+  </div>
+
+  <div class="brk">
+    <div class="bt">📐 计算依据</div>
+    <div id="calcBasisNote" style="font-size:9px;color:#475569;line-height:1.55;padding:5px 7px;background:#f8fafc;border-radius:4px;border:1px solid #e2e8f0"></div>
+  </div>
+
+  <div class="brk">
+    <div class="bt">📋 返点明细</div>
+    <table id="rebateDetailTable">
+      <thead><tr><th>激励类型</th><th>达成条件</th><th style="width:70px" class="ar">返点点位</th></tr></thead>
+      <tbody id="rebateDetailBody"><tr><td colspan="3" style="text-align:center;color:var(--s400)">请在左侧填写数据</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="ft">计算结果仅供参考，以抖音媒体实际结算为准</div>
+</div>
+
+</div><!-- /main-grid -->
+</div><!-- /container -->
+</div><!-- /appContent -->
+
+<script>
+/* ═══════ CONFIG ═══════ */
+// ⚠️ 部署时替换为你的 Supabase Edge Function URL
+const AUTH_API_URL = 'https://pfsikcuoynrfkfneyyqt.supabase.co/functions/v1/validate-license';
+const AUTH_SESSION_KEY = 'rebate_calc_session';
+const AUTH_SESSION_DAYS = 30;
+
+/* ═══════ AUTH ═══════ */
+function showAuth(msg, isErr){
+  const m = document.getElementById('authMsg');
+  m.textContent = msg || '';
+  m.className = 'auth-msg' + (isErr ? ' err' : msg ? ' ok' : '');
+}
+
+function setAuthLoading(v){
+  const b = document.getElementById('authBtn');
+  const inp = document.getElementById('licenseKeyInput');
+  b.disabled = v; inp.disabled = v;
+  b.innerHTML = v ? '<span class="auth-spin"></span>验证中...' : '验证授权';
+}
+
+/* 生成设备指纹（基于浏览器特征 + Canvas + WebGL，SHA-256 哈希） */
+async function generateDeviceFingerprint(){
+  try {
+    const raw = [];
+
+    // 屏幕
+    raw.push(screen.width+'x'+screen.height+'@'+screen.colorDepth);
+
+    // 时区 & 语言
+    try { raw.push(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch(e){}
+    raw.push(navigator.language);
+
+    // 平台 & 核心数
+    raw.push(navigator.platform);
+    raw.push(navigator.hardwareConcurrency||'unknown');
+
+    // Canvas 指纹
+    try {
+      const c=document.createElement('canvas');
+      c.width=280;c.height=60;
+      const x=c.getContext('2d');
+      x.textBaseline='top';x.font='14px Arial';
+      x.fillStyle='#f60';x.fillRect(125,1,62,20);
+      x.fillStyle='#069';x.fillText('DeviceFingerprint<<<>>>',2,15);
+      x.fillStyle='rgba(102,204,0,0.7)';x.fillText('DeviceFingerprint<<<>>>',4,17);
+      raw.push(c.toDataURL());
+    } catch(e){}
+
+    // WebGL 渲染器
+    try {
+      const g=document.createElement('canvas').getContext('webgl');
+      if(g){
+        const d=g.getExtension('WEBGL_debug_renderer_info');
+        if(d){ raw.push(g.getParameter(d.UNMASKED_VENDOR_WEBGL)); raw.push(g.getParameter(d.UNMASKED_RENDERER_WEBGL)); }
+      }
+    } catch(e){}
+
+    const rawStr = raw.join('|');
+    const enc = new TextEncoder().encode(rawStr);
+    const hash = await crypto.subtle.digest('SHA-256', enc);
+    const hex = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    return hex;
+  } catch(e){ return ''; }
+}
+
+function validateLicense(){
+  const key = document.getElementById('licenseKeyInput').value.trim();
+  if(!key){ showAuth('请输入授权码', true); return; }
+  showAuth('');
+  setAuthLoading(true);
+
+  generateDeviceFingerprint().then(function(fp){
+    return fetch(AUTH_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key, device_fingerprint: fp || '' })
+    });
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    setAuthLoading(false);
+    if(data.valid){
+      // 存储会话
+      const session = {
+        key: key,
+        user_name: data.user_name,
+        company: data.company,
+        expires_at: data.expires_at,
+        login_at: new Date().toISOString()
+      };
+      const expiry = Date.now() + AUTH_SESSION_DAYS * 24 * 60 * 60 * 1000;
+      const store = { session, expires: expiry };
+      if(document.getElementById('rememberMe').checked){
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(store));
+      } else {
+        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(store));
+      }
+      unlockApp(data.user_name);
+    } else {
+      showAuth(data.message || '授权码无效', true);
+      document.getElementById('licenseKeyInput').classList.add('err');
+      setTimeout(function(){ document.getElementById('licenseKeyInput').classList.remove('err'); }, 1500);
+    }
+  })
+  .catch(function(){
+    setAuthLoading(false);
+    showAuth('网络异常，请检查网络后重试', true);
+  });
+}
+
+function unlockApp(userName){
+  document.getElementById('authGate').style.display = 'none';
+  document.getElementById('appContent').style.display = 'block';
+  document.getElementById('headerUserName').textContent = userName;
+  // 触发计算器初始化
+  if(typeof onTypeChange === 'function'){
+    onTypeChange(); onModeChange(); recalc();
+  }
+}
+
+function logout(){
+  localStorage.removeItem(AUTH_SESSION_KEY);
+  sessionStorage.removeItem(AUTH_SESSION_KEY);
+  document.getElementById('authGate').style.display = 'flex';
+  document.getElementById('appContent').style.display = 'none';
+  document.getElementById('licenseKeyInput').value = '';
+  showAuth('');
+  document.getElementById('headerUserName').textContent = '—';
+}
+
+// ═══ 自动恢复会话 ═══
+(function initAuth(){
+  var raw = localStorage.getItem(AUTH_SESSION_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
+  if(!raw){ return; }
+  try {
+    var store = JSON.parse(raw);
+    if(Date.now() > store.expires){
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      return;
+    }
+    if(store.session && store.session.user_name){
+      unlockApp(store.session.user_name);
+    }
+  } catch(e){}
+})();
+
+/* ═══════ CALCULATOR LOGIC ═══════ */
+const $=id=>document.getElementById(id);
+const f=id=>parseFloat($(id).value)||0;
+const s=id=>$(id).value;
+function fmtW(v){if(Math.abs(v)<.01)return'¥0';return'¥'+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'万'}
+function fmtP(v){return v.toFixed(2)+'%'}
+
+const LL={l1:'<span style="color:#ef4444;font-weight:800">短视频</span>消耗（线索留资）',l2:'<span style="color:#ef4444;font-weight:800">直播间</span>消耗（线索留资）',l2s:'<span style="color:#ef4444;font-weight:800">直播间</span>消耗',l3:'<span style="color:#ef4444;font-weight:800">短视频引流</span>直播间消耗',l4:'<span style="color:#ef4444;font-weight:800">直投直播间</span>画面'};
+const TL={l1:'<span style="color:#ef4444;font-weight:800">短视频</span>消耗（投浅层或团购成交）',l2:'<span style="color:#ef4444;font-weight:800">直播间</span>消耗（投直播间成交）',l2s:'<span style="color:#ef4444;font-weight:800">直播间</span>消耗（投直播间成交）',l3:'<span style="color:#ef4444;font-weight:800">短视频引流</span>直播间消耗',l4:'<span style="color:#ef4444;font-weight:800">直投直播间</span>画面'};
+
+function updLabels(){
+  const il=s('customerType')==='leads';
+  const L=il?LL:TL;
+  document.querySelectorAll('.dl1').forEach(e=>e.innerHTML=L.l1);
+  document.querySelectorAll('.dl2').forEach(e=>e.innerHTML=L.l2);
+  document.querySelectorAll('.dl3').forEach(e=>e.innerHTML=L.l3);
+  document.querySelectorAll('.dl4').forEach(e=>e.innerHTML=L.l4);
+}
+
+function onTypeChange(){
+  const il=s('customerType')==='leads';
+  toggle('leadsQuarterlyCard',il);
+  toggle('transactionQuarterlyCard',!il);
+  // 大盘数据对线索和交易都显示，都使用盖帽逻辑
+  toggle('adTotalRow',true);
+  updLabels();
+  document.querySelectorAll('.ctl').forEach(e=>e.textContent=il?'线索':'交易');
+  updQtr();
+}
+
+function onModeChange(){
+  const m=s('mode');
+  const ic=m==='collect';
+  const is=m==='self';
+  toggle('collectWarn',ic);
+  $('consumptionCard').style.display=ic?'none':'';
+  toggle('operationCard',is&&!ic);
+  $('mgmtCard').style.display=ic?'none':'';
+  updQtr();
+}
+
+function updQtr(){
+  const ty=s('customerType');const mo=s('mode');const ic=mo==='collect';
+  toggle('leadsQuarterlyCard',ty==='leads'&&!ic);
+  toggle('transactionQuarterlyCard',ty==='transaction'&&!ic);
+}
+
+function toggle(id,v){$(id).classList.toggle('on',v)}
+
+/* ═══ VALIDATION: enforce 我端口 ≤ 大盘本地推 ≤ 大盘AD+本地推 ═══ */
+function clampField(id, max, maxLabel){
+  const el=$(id),v=parseFloat(el.value)||0;
+  if(v>max&&max>=0){
+    el.value=max;
+    el.classList.add('flash-clamp');
+    setTimeout(()=>el.classList.remove('flash-clamp'),1300);
+    return true;
+  }
+  return false;
+}
+function validateConsumption(){
+  const q1t=f('q1Total'),q2t=f('q2Total');
+  // Q1: 大盘本地推 ≤ 大盘总, 我端口 ≤ 大盘本地推
+  if(clampField('q1LocalPlatform',q1t,'大盘AD+本地推Q1')){}
+  const q1p=f('q1LocalPlatform');
+  if(clampField('q1Local',q1p,'大盘本地推Q1')){}
+  // Q2: same
+  if(clampField('q2LocalPlatform',q2t,'大盘AD+本地推Q2')){}
+  const q2p=f('q2LocalPlatform');
+  if(clampField('q2Local',q2p,'大盘本地推Q2')){}
+}
+
+function recalc(){
+  // ═══ 输入校验 ═══
+  // 1. 所有数字输入去前导零（05→5，0.5不变）
+  document.querySelectorAll('input[type="number"]').forEach(function(el){
+    if(/^0\d/.test(el.value)) el.value=el.value.replace(/^0+/,'');
+  });
+  // 2. 百分比字段上限100%
+  const pctIds=['shortVideoPct','videoToLiveInLivePct','diversityPct','qualityPct','searchPct','q1DeepRate','q2DeepRate'];
+  for(var i=0;i<pctIds.length;i++){
+    var el=$(pctIds[i]),v=parseFloat(el.value);
+    if(v>100){el.value=100;el.classList.add('flash-clamp');setTimeout(function(){el.classList.remove('flash-clamp')},1300);}
+  }
+
+  const ty=s('customerType'),ti=s('tier'),mo=s('mode');
+  const ie=s('isExistingQ1')==='yes';
+  const ic=mo==='collect',isS=mo==='self',il=ty==='leads';
+
+  const q1T=f('q1Total'),q2T=f('q2Total');
+  const q1L=f('q1Local'),q2L=f('q2Local');
+
+  // Delivery structure
+  const svP=f('shortVideoPct')/100;
+  const vlP=f('videoToLiveInLivePct')/100;
+  $('liveDirectInLivePct').value=((1-vlP)*100).toFixed(1);
+  $('liveRoomPct').value=((1-svP)*100).toFixed(1);
+  const lrP=1-svP,ldP=1-vlP;
+
+  const svC=q2L*svP,lrC=q2L*lrP;
+  const vlC=lrC*vlP,ldC=lrC*ldP;
+
+  // Update delivery structure tree
+  const svW=svC.toFixed(2),lrW=lrC.toFixed(2),vlW=vlC.toFixed(2),ldW=ldC.toFixed(2);
+  $('dtTotal').textContent=q2L.toFixed(2)+' 万';
+  $('dtSVVal').textContent=svW+' 万';$('dtSVPct').textContent='占 '+(svP*100).toFixed(0)+'%';
+  $('dtLRVal').textContent=lrW+' 万';$('dtLRPct').textContent='占 '+(lrP*100).toFixed(0)+'%';
+  $('dtSVLVal').textContent=vlW+' 万';$('dtSVLPct').textContent='(占直播间'+(vlP*100).toFixed(0)+'%)';
+  $('dtLDVal').textContent=ldW+' 万';$('dtLDPct').textContent='(占直播间'+(ldP*100).toFixed(0)+'%)';
+  // Hide L2 when no 直播间 consumption
+  $('dtL2Row').style.opacity=lrC>0?'1':'.3';
+
+  const nm=s('customerName')||'未命名客户';
+  const tl=il?'线索类':'交易类';
+  const tL=ti==='1'?'一类':(ti==='2'?'二类':'三类');
+  const mL=mo==='self'?'自运营':(mo==='volume'?'走量':'收量');
+  $('resultCustomerLabel').textContent=nm+' · '+tl+' · '+tL+' · '+mL;
+
+  const rows=[];let tot=0;
+
+  if(!ic){
+    const br=ti==='1'?.01:0;
+    const bi=q2L*br;
+    if(br>0){rows.push({mod:'基础激励',it:'基础返点（月度）',base:q2L,rate:0,amt:bi});tot+=bi}
+    else rows.push({mod:'基础激励',it:'基础返点（'+tL+' <span style="color:#ef4444;font-weight:800">不可享</span>）',base:0,rate:0,amt:0});
+
+    if(isS){
+      const mb=svC+vlC,lb=ldC;
+      const dp=f('diversityPct')/100,qp=f('qualityPct')/100,tp=f('talentPct')/100;
+      if(dp>0&&mb>0){const a=mb*dp*.04;rows.push({mod:'运营激励',it:'素材多样性（<span style="color:#ef4444;font-weight:800">首发</span>·短视频+引流）',base:mb*dp,rate:0,amt:a});tot+=a}
+      if(qp>0&&mb>0){const a=mb*qp*.04;rows.push({mod:'运营激励',it:'素材质量（<span style="color:#ef4444;font-weight:800">优质</span>·短视频+引流）',base:mb*qp,rate:0,amt:a});tot+=a}
+      if(tp>0&&svC>0){const a=svC*tp*.02;rows.push({mod:'运营激励',it:'<span style="color:#ef4444;font-weight:800">达人</span>素材（占短视频'+Math.round(tp*100)+'%）',base:svC*tp,rate:0,amt:a});tot+=a}
+      if(lb>0){const a=lb*.04;rows.push({mod:'运营激励',it:'直播激励（直投直播间）',base:lb,rate:0,amt:a});tot+=a}
+      if(mb===0&&lb===0)rows.push({mod:'运营激励',it:'运营激励（未填写投放占比）',base:0,rate:0,amt:0});
+    }
+
+    if(mo!=='collect'){
+      const mr=f('mgmtRate')/100;
+      if(mr>0&&q2L>0){const a=q2L*mr;rows.push({mod:'经营激励',it:'经营激励预估计算',base:q2L,rate:0,amt:a});tot+=a}
+    }
+
+    if(il){
+      const tg=q2T-q1T,lg=q2L-q1L;
+      if(ie&&tg>0&&lg>0){
+        const cg=Math.min(lg,tg),gi=cg*.08;
+        rows.push({mod:'季度激励',it:lg>tg?`增长激励（端口增量${lg.toFixed(2)}万 → <span style="color:#ef4444;font-weight:800">盖帽</span>至${tg.toFixed(2)}万）`:`增长激励（端口增量${cg.toFixed(2)}万）`,base:cg,rate:0,amt:gi});tot+=gi;
+      }else if(ie){
+        let r='';if(tg<=0)r=`（大盘无增量：Q2${q2T.toFixed(2)} ≤ Q1${q1T.toFixed(2)}）`;else if(lg<=0)r=`（端口无增量：Q2${q2L.toFixed(2)} ≤ Q1${q1L.toFixed(2)}）`;
+        rows.push({mod:'季度激励',it:'增长激励'+r,base:0,rate:0,amt:0});
+      }else rows.push({mod:'季度激励',it:'增长激励（<span style="color:#ef4444;font-weight:800">非存量客户</span>）',base:0,rate:0,amt:0});
+
+      const sp=f('searchPct')/100;
+      if(sp>0&&isS){const sb=q2L*sp,si=sb*.06;rows.push({mod:'季度激励',it:'<span style="color:#ef4444;font-weight:800">搜索</span>素材',base:sb,rate:0,amt:si});tot+=si}
+      else if(sp>0&&!isS)rows.push({mod:'季度激励',it:'搜索素材（<span style="color:#ef4444;font-weight:800">走量不可享</span>）',base:0,rate:0,amt:0});
+
+      const q1p=f('q1DeepRate')/100,q2p=f('q2DeepRate')/100;
+      const q1d=q1L*q1p,q2d=q2L*q2p,dg=q2d-q1d;
+      let dr=0;
+      if(dg>0&&q1p<.5){if(q2p>=.5)dr=5;else if(q2p>=.3)dr=3}
+      if(dr>0){const di=dg*(dr/100);rows.push({mod:'季度激励',it:`深转<span style="color:#ef4444;font-weight:800">渗透</span>（Q2渗透率${(q2p*100).toFixed(1)}%）`,base:dg,rate:0,amt:di});tot+=di}
+      else if(q1p>0||q2p>0){
+        let r='';if(dg<=0)r='（无深转增量）';else if(q1p>=.5)r=`（Q1渗透${(q1p*100).toFixed(1)}%≥50%）`;else if(q2p<.3)r=`（Q2渗透${(q2p*100).toFixed(1)}%<30%）`;
+        rows.push({mod:'季度激励',it:'深转渗透'+r,base:0,rate:0,amt:0});
+      }
+
+      const cr=f('coverageRate')/100;
+      if(cr>0){const ci=q2L*cr;rows.push({mod:'季度激励',it:'深转<span style="color:#ef4444;font-weight:800">覆盖</span>',base:q2L,rate:0,amt:ci});tot+=ci}
+    }else{
+      const tg=q2T-q1T,lg=q2L-q1L;
+      if(ie&&tg>0&&lg>0){
+        const cg=Math.min(lg,tg),gi=cg*.08;
+        rows.push({mod:'季度激励',it:lg>tg?`增长激励（端口增量${lg.toFixed(2)}万 → <span style="color:#ef4444;font-weight:800">盖帽</span>至${tg.toFixed(2)}万）`:`增长激励（端口增量${cg.toFixed(2)}万）`,base:cg,rate:0,amt:gi});tot+=gi;
+      }else if(ie){
+        let r='';if(tg<=0)r=`（大盘无增量：Q2${q2T.toFixed(2)} ≤ Q1${q1T.toFixed(2)}）`;else if(lg<=0)r=`（端口无增量：Q2${q2L.toFixed(2)} ≤ Q1${q1L.toFixed(2)}）`;
+        rows.push({mod:'季度激励',it:'增长激励'+r,base:0,rate:0,amt:0});
+      }else rows.push({mod:'季度激励',it:'增长激励（<span style="color:#ef4444;font-weight:800">非存量客户</span>）',base:0,rate:0,amt:0});
+
+      const ldb=lrC,ldv=s('liveDays');
+      let lrr=0;if(ldv==='20')lrr=8;else if(ldv==='15')lrr=5;
+      if(lrr>0&&ldb>0&&isS){const li=ldb*(lrr/100);rows.push({mod:'季度激励',it:`直播天数（≥${ldv}天）`,base:ldb,rate:0,amt:li});tot+=li}
+      else if(ldb>0&&!isS)rows.push({mod:'季度激励',it:'直播天数（<span style="color:#ef4444;font-weight:800">走量不可享</span>）',base:0,rate:0,amt:0});
+      else if(ldb>0&&ldv==='none')rows.push({mod:'季度激励',it:'直播天数（<span style="color:#ef4444;font-weight:800">＜15天</span>）',base:0,rate:0,amt:0});
+
+      const vpq=svP+(lrP*vlP);
+      if(vpq>0&&q2L>0){const vb=q2L*vpq,vi=vb*.03;rows.push({mod:'季度激励',it:'短视频基建',base:vb,rate:0,amt:vi});tot+=vi}
+    }
+  }
+
+  const er=q2L>0?(tot/q2L)*100:0;
+  $('sumRateBig').textContent=fmtP(er);
+  $('sumSubNote').textContent=`Q2消耗 ${fmtW(q2L)} · ${tl} · ${tL} · ${mL}`;
+
+  // ═══ 返点明细表 ═══
+  let dh='';
+  if(rows.length>0){
+    for(const r of rows){
+      const rp=q2L>0?(r.amt/q2L)*100:0;
+      const rpH=rp>0?fmtP(rp):'<span style="color:#94a3b8">—</span>';
+      dh+=`<tr><td>${r.mod}</td><td>${r.it}</td><td class="ar">${rpH}</td></tr>`;
+    }
+    dh+=`<tr class="tr"><td><strong>合计</strong></td><td class="ar"><strong>预估综合返点率</strong></td><td class="ar"><strong style="color:#dc2626">${fmtP(er)}</strong></td></tr>`;
+  }else{
+    dh='<tr><td colspan="3" style="text-align:center;color:var(--s400)">请在左侧填写数据</td></tr>';
+  }
+  $('rebateDetailBody').innerHTML=dh;
+
+  // ═══ 计算依据摘要 ═══
+  let bs='';
+  if(q2L>0){
+    // 消耗结构与客户类别
+    bs+=`<div>📌 Q2消耗 <b>${q2L.toFixed(2)}万</b>（短视频 ${(svP*100).toFixed(0)}% / 直播 ${(lrP*100).toFixed(0)}%）`;
+    if(ti==='1') bs+=`，<b>一类</b>客户`;
+    else if(ti==='2') bs+=`，<b>二类</b>客户`;
+    else bs+=`，<b>三类</b>客户（无基础返点）`;
+    bs+=`</div>`;
+
+    // 增长增量
+    const lgB=q2L-q1L, tgB=q2T-q1T;
+    if(ie){
+      bs+=`<div>📌 Q1存量客户：端口增量 <b>${lgB>0?'+'+lgB.toFixed(2):lgB.toFixed(2)}万</b>，大盘增量 <b>${tgB>0?'+'+tgB.toFixed(2):tgB.toFixed(2)}万</b>`;
+      if(lgB>0&&tgB>0&&lgB>tgB) bs+=` → <span style="color:#ef4444;font-weight:800">盖帽</span>至 <b>${tgB.toFixed(2)}万</b>`;
+      bs+=`</div>`;
+    }else{
+      bs+=`<div>📌 <span style="color:#ef4444;font-weight:800">非存量客户</span>，不适用增长激励</div>`;
+    }
+
+    // 素材指标（仅自运营）
+    if(isS&&!ic){
+      const dpB=f('diversityPct'), qpB=f('qualityPct'), tpB=f('talentPct');
+      if(dpB>0||qpB>0||tpB>0){
+        bs+=`<div>📌 素材：`;
+        let p=[];
+        if(dpB>0) p.push(`<span style="color:#ef4444;font-weight:800">首发</span>率 <b>${dpB}%</b>`);
+        if(qpB>0) p.push(`<span style="color:#ef4444;font-weight:800">优质</span>率 <b>${qpB}%</b>`);
+        if(tpB>0) p.push(`<span style="color:#ef4444;font-weight:800">达人</span>素材占比 <b>${tpB}%</b>`);
+        bs+=p.join('，')+'（仅短视频）</div>';
+      }else{
+        bs+=`<div>📌 素材：未填写，不触发运营激励</div>`;
+      }
+    }
+
+    // 客户类型专项
+    if(il){
+      const spB=f('searchPct');
+      if(spB>0) bs+=`<div>📌 <span style="color:#ef4444;font-weight:800">搜索</span>素材占比 <b>${spB}%</b>${isS&&!ic?' → 可享':' → <span style="color:#ef4444;font-weight:800">不可享</span>'}</div>`;
+      const q1pB=f('q1DeepRate'), q2pB=f('q2DeepRate');
+      if(q1pB>0||q2pB>0){
+        bs+=`<div>📌 深转<span style="color:#ef4444;font-weight:800">渗透</span>：Q1 <b>${q1pB}%</b> → Q2 <b>${q2pB}%</b>`;
+        const dgB=q2L*q2pB/100-q1L*q1pB/100;
+        if(dgB>0&&q1pB<50&&q2pB>=30) bs+=`，增量 <b>+${dgB.toFixed(2)}万</b> → <span style="color:#ef4444;font-weight:800">触发</span>`;
+        else bs+=`，<span style="color:#ef4444;font-weight:800">未触发</span>（需Q1&lt;50% 且 Q2≥30% 且有增量）`;
+        bs+=`</div>`;
+      }
+      const crB=f('coverageRate');
+      if(crB>0) bs+=`<div>📌 深转<span style="color:#ef4444;font-weight:800">覆盖</span>激励率 <b>${crB}%</b>（需咨询诚哥确认）</div>`;
+      if(spB===0&&q1pB===0&&q2pB===0&&crB===0) bs+=`<div>📌 线索类专项：未填写相关数据</div>`;
+    }else{
+      const ldvB=s('liveDays');
+      if(ldvB!=='none'&&lrC>0) bs+=`<div>📌 直播天数 <b>≥${ldvB}天</b>${isS&&!ic?' → 可享':' → <span style="color:#ef4444;font-weight:800">不可享</span>'}（仅直播间）</div>`;
+      else if(lrC>0&&ldvB==='none') bs+=`<div>📌 直播天数 <span style="color:#ef4444;font-weight:800">＜15天</span>，不可享</div>`;
+      if(svP+lrP*vlP>0) bs+=`<div>📌 短视频基建：短视频+引流占比 <b>${((svP+lrP*vlP)*100).toFixed(0)}%</b></div>`;
+    }
+
+    // 经营激励
+    const mrB=f('mgmtRate');
+    if(mrB>0&&!ic) bs+=`<div>📌 经营激励预估计算 <b>${mrB}%</b>（Q2消耗通算）</div>`;
+
+    // 综合返点
+    bs+=`<div style="margin-top:3px;padding-top:3px;border-top:1px dashed #cbd5e1">📌 综合返点率 <b style="color:#dc2626;font-size:11px">${fmtP(er)}</b></div>`;
+  }else{
+    bs='<div>请在左侧填写客户数据以查看计算依据</div>';
+  }
+  $('calcBasisNote').innerHTML=bs;
+}
+
+onTypeChange();onModeChange();recalc();
+</script>
+</body>
+</html>

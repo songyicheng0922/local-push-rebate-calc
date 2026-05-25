@@ -1,0 +1,7 @@
+.workbuddy/
+.gh/
+screenshot-*.png
+stats-dashboard.*
+*.md
+supabase/
+部署指南.md
